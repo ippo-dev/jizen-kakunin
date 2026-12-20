@@ -547,36 +547,49 @@ p { margin: 0 0 12px; }
     }
   }
 
+  function isPhone() {
+    var ua = navigator.userAgent || '';
+    if (/iphone|ipad|ipod|android/i.test(ua)) { return true; }
+    return /macintosh/i.test(ua) && navigator.maxTouchPoints > 1;   /* iPad */
+  }
+
   function renderDone(card) {
     var text = summaryText();
+    var phone = isPhone();   /* 「LINEで送る」はスマホのLINEでだけ動くので、パソコンではコピーを案内する */
     card.appendChild(el('h1', null, '質問は以上です。ありがとうございます。'));
-    card.appendChild(el('p', null, '下の緑のボタンを押して、回答を送ってください。'));
 
-    var line = el('a', 'btn line', 'LINEで回答を送る');
-    line.id = 'send-line';
-    line.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
-    card.appendChild(line);
-    card.appendChild(el('p', 'note', 'LINEの送り先を選ぶ画面が開きます。' +
-      (SEND_TO ? '「' + SEND_TO + '」' : 'いつものトーク') + 'を選んで、送信してください。'));
+    if (phone) {
+      card.appendChild(el('p', null, '下の緑のボタンを押して、回答を送ってください。'));
+      var line = el('a', 'btn line', 'LINEで回答を送る');
+      line.id = 'send-line';
+      line.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
+      card.appendChild(line);
+      card.appendChild(el('p', 'note', 'LINEの送り先を選ぶ画面が開きます。' +
+        (SEND_TO ? '「' + SEND_TO + '」' : 'いつものトーク') + 'を選んで、送信してください。'));
+    } else {
+      card.appendChild(el('p', null, '下のボタンで回答をコピーして、LINEやメールに貼り付けて送ってください。'));
+    }
 
     var box = el('div', 'summary', text);
     box.id = 'summary';
     card.appendChild(box);
 
-    var copy = el('button', 'btn sub', '回答をコピーする');
+    var copy = el('button', phone ? 'btn sub' : 'btn', '回答をコピーする');
     copy.type = 'button';
     copy.id = 'copy';
     var status = el('p', 'status', '');
     status.setAttribute('role', 'status');
     copy.onclick = function () {
       copyText(text, function (ok) {
-        status.textContent = ok ? 'コピーしました。LINEのトークに貼り付けて送ってください。'
-                                : 'コピーできませんでした。上の文を長押しして、コピーしてください。';
+        status.textContent = ok ? 'コピーしました。' + (phone ? 'LINEのトーク' : 'LINEやメール') + 'に貼り付けて送ってください。'
+                                : 'コピーできませんでした。上の文を' + (phone ? '長押しして' : '選んで') + '、コピーしてください。';
       });
     };
     card.appendChild(copy);
     card.appendChild(status);
-    card.appendChild(el('p', 'note', 'LINEが開かないときは、「回答をコピーする」を押してから、LINEのトークに貼り付けて送ってください。'));
+    if (phone) {
+      card.appendChild(el('p', 'note', 'LINEが開かないときは、「回答をコピーする」を押してから、LINEのトークに貼り付けて送ってください。'));
+    }
 
     var again = el('button', 'link', '最初からやり直す');
     again.type = 'button';
